@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Control Panel - KontrakanMaps</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <header class="bg-slate-900 text-white px-6 py-4 shadow-md">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <h1 class="text-md font-bold tracking-wide flex items-center gap-2">
+                <i class="fa-solid fa-screwdriver-wrench text-amber-400"></i> Centralized Admin Dashboard
+            </h1>
+            <button onclick="window.bersihkanDatabaseSupabase()"
+                class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-md">
+                <i class="fa-solid fa-dumpster-fire"></i> Bersihkan Supabase
+            </button>
+        </div>
+
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 md:p-6 space-y-8">
+    
+    <div class="flex gap-4 mt-8">
+        <div class="w-1/3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h2 class="text-sm font-bold mb-4">Pilih Penyewa</h2>
+            <div id="user-list" class="space-y-2"></div>
+        </div>
+
+        <div id="chat-container-admin" class="hidden w-2/3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h2 id="active-user-title" class="text-sm font-bold mb-4">Chat dengan: -</h2>
+            <div id="admin-chat-messages" class="h-64 overflow-y-auto border rounded-xl p-4 mb-4 bg-slate-50"></div>
+            <div class="flex gap-2">
+                <input type="text" id="admin-chat-input" class="flex-1 border rounded-xl p-2.5 text-xs">
+                <button onclick="kirimBalasanAdmin()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold">Kirim</button>
+            </div>
+        </div>
+    </div>
+    </main>
+
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-600 block mb-1">Kategori Kamar</label>
+                        <select id="prop-category"
+                            class="w-full border border-slate-200 p-2.5 rounded-xl text-xs bg-white focus:outline-none">
+                            <option value="Khusus Putra">Khusus Putra</option>
+                            <option value="Khusus Putri">Khusus Putri</option>
+                            <option value="Campur / Pasutri">Campur / Pasutri</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-600 block mb-1">Harga Sewa Bulanan
+                            (Rupiah)</label>
+                        <input type="number" id="prop-price" required placeholder="Contoh: 850000"
+                            class="w-full border border-slate-200 p-2.5 rounded-xl text-xs focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-600 block mb-1">Status Ketersediaan</label>
+                        <select id="prop-status"
+                            class="w-full border border-slate-200 p-2.5 rounded-xl text-xs bg-white focus:outline-none">
+                            <option value="Tersedia (Kosong)">Tersedia (Kosong)</option>
+                            <option value="Penuh (Terisi)">Penuh (Terisi)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-[11px] font-bold text-slate-600 block mb-1">Deskripsi & Fasilitas Kamar</label>
+                    <textarea id="prop-desc" rows="3" required
+                        placeholder="Fasilitas: Kamar Mandi Dalam, Kasur, Lemari, WiFi 50 Mbps, Listrik Token Sendiri..."
+                        class="w-full border border-slate-200 p-2.5 rounded-xl text-xs focus:outline-none"></textarea>
+                </div>
+
+                <div class="bg-slate-50 border border-dashed border-slate-300 p-4 rounded-xl">
+                    <label class="text-[11px] font-bold text-slate-700 block mb-1">Pilih File Dokumentasi Foto Kamar
+                        (Bisa Pilih Banyak Sekaligus)</label>
+                    <input type="file" id="prop-images" multiple accept="image/*"
+                        class="text-xs file:mr-4 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer">
+                    <div id="preview-container" class="grid grid-cols-3 sm:grid-cols-5 gap-3 mt-3"></div>
+                </div>
+
+                <div class="flex gap-2 justify-end">
+                    <button type="button" onclick="resetForm()"
+                        class="bg-slate-100 text-slate-600 font-semibold px-4 py-2 rounded-xl text-xs hover:bg-slate-200">Batal
+                        / Reset</button>
+                    <button type="submit"
+                        class="bg-indigo-600 text-white font-semibold px-5 py-2 rounded-xl text-xs hover:bg-indigo-700 shadow-sm">Simpan
+                        Properti</button>
+                </div>
+            </form>
+        </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://lcthwtuodeptpqzklkcf.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_tBRGs3T8jZX_Z8sjuow7Gw_c2aVhGhu";
+    const chatSupabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let selectedUser = null;
+
+    // 1. Fungsi untuk daftar user (Satu saja)
+    async function loadUserList() {
+        const { data } = await chatSupabase.from('chats').select('sender');
+        const users = [...new Set(data.map(m => m.sender).filter(s => s !== 'admin'))];
+        
+        document.getElementById('user-list').innerHTML = users.map(user => `
+            <button onclick="pilihUser('${user}')" class="w-full text-left p-3 rounded-xl border ${selectedUser === user ? 'bg-indigo-50 border-indigo-200' : 'hover:bg-slate-50'}">
+                ${user}
+            </button>
+        `).join('');
+    }
+
+    // 2. Fungsi untuk memilih user
+    function pilihUser(user) {
+        selectedUser = user;
+        document.getElementById('chat-container-admin').classList.remove('hidden');
+        document.getElementById('active-user-title').innerText = "Chat dengan: " + user;
+        loadAdminChat(); 
+        loadUserList();
+    }
+
+    // 3. Fungsi memuat pesan (Hanya gunakan versi filter ini)
+    async function loadAdminChat() {
+        if (!selectedUser) return;
+        
+        const { data } = await chatSupabase.from('chats')
+            .select('*')
+            .or(`sender.eq.${selectedUser},sender.eq.admin`)
+            .order('created_at', { ascending: true });
+
+        const container = document.getElementById('admin-chat-messages');
+        if (!container) return;
+
+        container.innerHTML = (data || []).map(m => `
+            <div class="flex ${m.sender === 'admin' ? 'justify-end' : 'justify-start'} mb-3">
+                <div class="p-2.5 rounded-xl text-xs ${m.sender === 'admin' ? 'bg-indigo-600 text-white' : 'bg-slate-200'}">
+                    ${m.message}
+                </div>
+            </div>
+        `).join('');
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // 4. Fungsi kirim chat
+    async function kirimBalasanAdmin() {
+        if (!selectedUser) return;
+        const input = document.getElementById('admin-chat-input');
+        if (!input.value.trim()) return;
+        
+        await chatSupabase.from('chats').insert([{ message: input.value, sender: 'admin' }]);
+        input.value = '';
+        // loadAdminChat tidak perlu dipanggil manual karena Realtime listener akan memicu loadAdminChat
+    }
+
+    // 5. Listener Realtime (Memperbarui chat secara otomatis jika ada pesan baru)
+    chatSupabase.channel('chats')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chats' }, () => {
+            loadUserList(); // Update daftar user jika ada user baru
+            loadAdminChat(); // Update chat jika user yang aktif berkirim pesan
+        })
+        .subscribe();
+
+    document.addEventListener('DOMContentLoaded', loadUserList);
+</script>
+</script>
+</body>
+</html>
